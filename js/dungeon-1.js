@@ -27,7 +27,7 @@ function create(floor=currentFloor){
  if(floor===0){const types=Array(TOTAL).fill('empty');types[57]='item';types[47]='monster';types[37]='special';types[36]='stairs';return {x:5,y:5,pick:1,open:[55],types,found:[],steps:0,wallet:{ticket:0,items:{heal:0,dice:0,shield:0}}};}
   const types=Array(TOTAL).fill('empty'),start=55;
   const pool=[];for(let i=0;i<TOTAL;i++)if(i!==start)pool.push(i);
-  let seed=20261117+floor*7919;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+  let seed=20261117+floor*7919;function rnd(){if(!tutorialActive)return Math.random();seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
   let at=0;
   for(const [type,count] of [['item',13],['monster',10],['wood',3],['emptywood',1],['mimic',1],['silver',2],['gold',1],['stairs',1],['special',1]])
