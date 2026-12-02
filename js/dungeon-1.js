@@ -117,7 +117,7 @@ function chanceReward(){// モンスター勝利時：50%でアイテムを1個�
  return reward(chooseReward([['pick',20],['heal',30],['dice',25],['shield',25]]));
 }
 // v1.7.2: 階が深くなるほど強敵が少しずつ増える。既存の10マス配置は維持。
-const CHITEI_MONSTER_NAMES=['アリへい','ガンリュウム','ガイコツ騎士','マガンメン'];
+const CHITEI_MONSTER_NAMES=['アリへい','ガンリュウム','ガイコツ騎士','マガンメン','ツボッチ','アイスコーピオン'];
 // v1.7.3: 各階のモンスターマス10個を5/3/1/1に固定。既存のマス配置は変更しない。
 let chiteiEncounterMonster=0;
 function chiteiMonsterForCell(i){
@@ -131,8 +131,8 @@ function chiteiMonsterForCell(i){
  monsterCells.sort((a,b)=>hash(a)-hash(b)||a-b);
  const position=monsterCells.indexOf(i);
  if(position<0)return 0;
- if(position<5)return 0;
- if(position<8)return 1;
+ if(position<5)return tutorialActive?0:Math.random()<0.5?0:4;
+ if(position<8)return Math.random()<0.5?1:5;
  if(position===8)return 2;
  return 3;
 }
@@ -216,7 +216,7 @@ async function battle(isMimic,testOnly=false){
     frame.addEventListener('load',initItems,{once:true});
     window.addEventListener('message',finish);
     layer.hidden=false;
-    const monsterIndex=isMimic?3:Math.max(0,Math.min(3,Number(chiteiEncounterMonster)||0));
+    const monsterIndex=isMimic?3:Math.max(0,Math.min(5,Number(chiteiEncounterMonster)||0));
     frame.srcdoc=new TextDecoder().decode(Uint8Array.from(atob(battleData),c=>c.charCodeAt(0))).replace('__MONSTER_INDEX__',String(monsterIndex)).replace('<script src="js/dungeon-data2-1.js">','<script>window.__tutorialBattle='+String(currentFloor===0)+';<\/script><script src="js/dungeon-data2-1.js">').replace('<script src="js/dungeon-data2-2.js">','<script>window.__tutorialBattle='+String(currentFloor===0)+';window.__MONSTER_INDEX__='+monsterIndex+';window.__battlePickReward='+battlePickReward+';window.__battlePickLoss='+Math.min(2,Math.max(0,Number(state.pick)||0))+';window.__battleTestOnly='+Boolean(testOnly)+';window.__battleDrops='+JSON.stringify(battleDrops)+';<\/script><script src="js/dungeon-data2-2.js">');
   });
 }
