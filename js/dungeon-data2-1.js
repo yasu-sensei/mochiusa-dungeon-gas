@@ -146,6 +146,7 @@ async function lethalAttack(win,n,damage){
  await sleep(570);
  // KO blow: the attack itself sets HP to zero, immediately before the cinematic flight.
  if(win)ehp=0;else hp=0;
+ try{if(typeof window.parent.chiteiSettleBattle==='function')window.parent.chiteiSettleBattle(window,win);else window.parent.postMessage({type:'mochiusa-battle-settle-v1',win},'*')}catch(e){window.parent.postMessage({type:'mochiusa-battle-settle-v1',win},'*')}
  ui();pop(win?'left':'right',damage);
  arena.classList.add('ko-impact','ko-hitfreeze');
  const character=loser.querySelector('.character');
