@@ -39,6 +39,7 @@ if(!tutorialActive&&currentFloor===1&&localStorage.getItem('mochiusa_tutorial_bo
 // つるはしとアイテムは階をまたいで引き継ぐ。
 const priorFloor=Array.from({length:17},(_,i)=>i+1).filter(f=>f!==currentFloor).map(readFloor).filter(validFloor).sort((a,b)=>(b._sharedAt||0)-(a._sharedAt||0))[0];
 if(!tutorialActive&&validFloor(priorFloor)&&priorFloor._sharedAt>(state._sharedAt||0)){state.pick=priorFloor.pick;state.wallet=priorFloor.wallet;}
+if(!tutorialActive&&state.pendingBattle){const lost=Math.min(2,Math.max(0,Number(state.pick)||0));state.pick-=lost;delete state.pendingBattle;state.history=state.history||[];state.history.push('💦 バトルを ちゅうだんしたので つるはしが '+lost+'ほん へったよ');}
 x=state.x;y=state.y;
 const icons={item:'',monster:'👾',wood:'‼️',emptywood:'‼️',mimic:'‼️',silver:'‼️',gold:'‼️',stairs:'🌀',special:'💎',empty:''};const cells=[];
 function save(){updateFloorLabel();if(tutorialActive&&currentFloor===1)return;state._sharedAt=Date.now();localStorage.setItem(floorKey(currentFloor),JSON.stringify(state));if(!tutorialActive)localStorage.setItem(FLOOR_ACTIVE_KEY,String(currentFloor));updateFloorLabel();}function updateFloorLabel(){const label=document.getElementById('floorLabel');if(label)label.textContent='地下'+currentFloor+'階';const back=document.getElementById('backFloor1');if(back)back.style.display=(currentFloor>1||tutorialActive&&currentFloor===1)?'block':'none';}
@@ -172,12 +173,10 @@ async function battle(isMimic,testOnly=false){
     const battlePickReward=currentFloor===0?3:1+Math.floor(Math.random()*3);
     const pool=[['heal',30],['dice',25],['shield',25]];
     const battleDrops=currentFloor===0?[]:isMimic?['heal','dice','shield']:(chiteiEncounterMonster===2||chiteiEncounterMonster===3)?[chooseReward(pool),chooseReward(pool)]:Math.random()<0.5?[chooseReward(pool)]:[];
-    let completed=false;
-    function finish(ev){
-      if(ev.source!==frame.contentWindow||!ev.data||ev.data.type!=='mochiusa-battle-result-v1'||completed)return;
-      completed=true;window.removeEventListener('message',finish);window.removeEventListener('message',itemBridge);
-      const win=ev.data.win===true;
-      layer.hidden=true;frame.removeAttribute('srcdoc');
+    let completed=false,settled=false,resultWin=false;
+    function settle(win){
+      if(settled)return;settled=true;resultWin=win;
+      if(!testOnly)delete state.pendingBattle;
       if(testOnly){msg.textContent=win?'🧪 ミミックとの テストバトルに かった！':'🧪 テストバトルが おわったよ（きろくは そのまま）'}
       else if(win){
         const count=battlePickReward;
@@ -192,10 +191,18 @@ async function battle(isMimic,testOnly=false){
         addHistory(msg.textContent);
       }
       if(!testOnly)save();
-      render();resolve(win);
+      render();
+    }
+    window.chiteiSettleBattle=function(source,win){if(source===frame.contentWindow&&!completed)settle(win===true)};
+    function finish(ev){
+      if(ev.source!==frame.contentWindow||!ev.data||completed)return;
+      if(ev.data.type==='mochiusa-battle-settle-v1'){settle(ev.data.win===true);return}
+      if(ev.data.type!=='mochiusa-battle-result-v1')return;
+      settle(ev.data.win===true);completed=true;window.removeEventListener('message',finish);window.removeEventListener('message',itemBridge);delete window.chiteiSettleBattle;
+      layer.hidden=true;frame.removeAttribute('srcdoc');resolve(resultWin);
     }
     function itemBridge(ev){
-      if(ev.source!==frame.contentWindow||ev.data?.type!=='chitei-item-used'||completed)return;
+      if(ev.source!==frame.contentWindow||ev.data?.type!=='chitei-item-used'||completed||settled)return;
       const k=ev.data.item;
       if(!['heal','dice','shield'].includes(k))return;
       const w=ensureWallet();
@@ -224,7 +231,7 @@ async function openChest(type,i,testOnly=false){
       if(finished||ev.source!==frame.contentWindow||ev.data?.type!=='mochiusa-chest-v1')return;
       if(ev.data.event==='ready'){frame.contentWindow.postMessage({type:'mochiusa-chest-start',kind:type},'*')}
       else if(ev.data.event==='mimic'){
-        cleanup();if(!testOnly)addHistory('😈 ミミックが あらわれた！');await monsterEncounter(i,true);await battle(true,testOnly);
+        if(opened)return;opened=true;layer.hidden=true;if(!testOnly)addHistory('😈 ミミックが あらわれた！');await monsterEncounter(i,true);await battle(true,testOnly);cleanup();
       }else if(ev.data.event==='opened'&&!opened){
         opened=true;let rewards=[];
         if(type==='emptywood'){if(!testOnly)addHistory('📦 からっぽ だった！');rewards=['📦 からっぽ だった！']}
@@ -253,7 +260,7 @@ async function excavationPop(i,emoji){
 }
 async function discover(i){const type=state.types[i];if(state.found.includes(i)||type==='empty')return false;
 // 一度だけ処理する。イベント中の二重操作を防ぐ。
-if(type==='special'&&typeof window.chiteiAwardTreasure==='function')await window.chiteiAwardTreasure(currentFloor);state.found.push(i);if(type==='special')window.dispatchEvent(new Event('chitei-special-found'));let label='',tap=false;
+if(type==='special'&&typeof window.chiteiAwardTreasure==='function')await window.chiteiAwardTreasure(currentFloor);state.found.push(i);if(!tutorialActive&&(type==='monster'||type==='mimic')){state.pendingBattle={cell:i};save();}if(type==='special')window.dispatchEvent(new Event('chitei-special-found'));let label='',tap=false;
 if(type==='item'){const name=itemName(i);await excavationPop(i,POP_ICONS[name]||'❔');if(name==='つるはし')label=reward('pick');else{const labels={'かいふくやく':'🧪 かいふくやくを ゲット！','456ダイス':'🎲 456ダイスを ゲット！','ぼろぼろの たて':'🛡️ ぼろぼろの たてを ゲット！'};label=labels[name]||'✨ アイテムを ゲット！';addHistory(label)}await showEvent(label,false)}
 else if(['wood','emptywood','mimic','silver','gold'].includes(type)){label='📦 たからばこを はっけん！';addHistory(label);await openChest(type,i)}
 else if(type==='monster'){chiteiEncounterMonster=chiteiMonsterForCell(i);label='👾 '+CHITEI_MONSTER_NAMES[chiteiEncounterMonster]+'が あらわれた！';addHistory(label);await monsterEncounter(i);if(currentFloor===0){while(!await battle(false)){state.pick=Math.max(state.pick,3);ensureWallet().items.dice=(ensureWallet().items.dice||0)+1;}}else await battle(false)}
