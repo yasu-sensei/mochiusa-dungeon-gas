@@ -16,7 +16,7 @@ const sprites={"0_0": "images/d53232930153cc8f.webp", "1_0": "images/f5dcbe15f53
 const N=10, TOTAL=100, KEY='mochiusa_underground_B1_prototype_10x10_v1';
 const FLOOR_KEY_2='mochiusa_underground_B2_prototype_10x10_v1';
 const FLOOR_ACTIVE_KEY='mochiusa_underground_active_floor_v16';
-const tutorialDone='mochiusa_core_tutorial_done',tutorialPhaseKey='mochiusa_core_tutorial_phase';let tutorialPhase=Number(localStorage.getItem(tutorialPhaseKey))||0;let tutorialActive=parent.__coreTutorialReplay===true||(!localStorage.getItem(tutorialDone)&&!localStorage.getItem(KEY));if(parent.__coreTutorialReplay){localStorage.removeItem('mochiusa_core_floor0');localStorage.removeItem(tutorialPhaseKey);tutorialPhase=0;}let currentFloor=tutorialActive?(tutorialPhase===1?1:0):Math.max(1,Math.min(17,Number(localStorage.getItem(FLOOR_ACTIVE_KEY))||1));
+const tutorialDone='mochiusa_core_tutorial_done',tutorialPhaseKey='mochiusa_core_tutorial_phase';let tutorialPhase=Number(localStorage.getItem(tutorialPhaseKey))||0;let tutorialActive=parent.__coreTutorialReplay===true||(!localStorage.getItem(tutorialDone)&&!localStorage.getItem(KEY));if(parent.__coreTutorialReplay){localStorage.removeItem('mochiusa_core_floor0');localStorage.removeItem(tutorialPhaseKey);tutorialPhase=0;}let currentFloor=tutorialActive?(tutorialPhase===1?1:0):Math.max(1,Math.min(30,Number(localStorage.getItem(FLOOR_ACTIVE_KEY))||1));
 function floorKey(f){return f===0?'mochiusa_core_floor0':f===1?KEY:f===2?FLOOR_KEY_2:'mochiusa_underground_B'+f+'_prototype_10x10_v1';}
 function readFloor(f){try{return JSON.parse(localStorage.getItem(floorKey(f)))}catch(e){return null}}
 function validFloor(s){return s&&Array.isArray(s.open)&&Array.isArray(s.found)&&Array.isArray(s.types)&&s.types.length===TOTAL}
@@ -37,7 +37,7 @@ function create(floor=currentFloor){
 let state=tutorialActive&&currentFloor===1?create(1):readFloor(currentFloor);if(!validFloor(state))state=create(currentFloor);
 if(!tutorialActive&&currentFloor===1&&localStorage.getItem('mochiusa_tutorial_bonus_pending')==='1'){state.pick=15;localStorage.setItem(floorKey(1),JSON.stringify(state));localStorage.removeItem('mochiusa_tutorial_bonus_pending');}
 // つるはしとアイテムは階をまたいで引き継ぐ。
-const priorFloor=Array.from({length:17},(_,i)=>i+1).filter(f=>f!==currentFloor).map(readFloor).filter(validFloor).sort((a,b)=>(b._sharedAt||0)-(a._sharedAt||0))[0];
+const priorFloor=Array.from({length:30},(_,i)=>i+1).filter(f=>f!==currentFloor).map(readFloor).filter(validFloor).sort((a,b)=>(b._sharedAt||0)-(a._sharedAt||0))[0];
 if(!tutorialActive&&validFloor(priorFloor)&&priorFloor._sharedAt>(state._sharedAt||0)){state.pick=priorFloor.pick;state.wallet=priorFloor.wallet;}
 if(!tutorialActive&&state.pendingBattle){const lost=Math.min(2,Math.max(0,Number(state.pick)||0));state.pick-=lost;delete state.pendingBattle;state.history=state.history||[];state.history.push('💦 バトルを ちゅうだんしたので つるはしが '+lost+'ほん へったよ');}
 x=state.x;y=state.y;
@@ -47,7 +47,7 @@ async function finishCoreTutorial(){localStorage.setItem(tutorialDone,'1');local
 function floorTreasureFound(f){const st=f===currentFloor?state:readFloor(f);return validFloor(st)&&st.found.some(i=>st.types[i]==='special');}
 function missingGateTreasures(next){if(tutorialActive||parent.__teacherMode||next<=currentFloor||![11,21,31].includes(next))return [];return Array.from({length:next-1},(_,i)=>i+1).filter(f=>!floorTreasureFound(f));}
 function moveFloor(next){
- if(next<0||next>17||next===0&&!tutorialActive)return;
+ if(next<0||next>30||next===0&&!tutorialActive)return;
  const missing=missingGateTreasures(next);if(missing.length){gameMessage('🔒 まだ さきには すすめないよ！','ちか'+next+'かいに すすむには おたからを '+(next-1)+'こ あつめよう！\n💎 '+(next-1-missing.length)+' / '+(next-1)+'\nまだのおたから：ちか '+missing.join('・')+'かい\nまえの かいに もどって さがしてこよう！');return;}
  if(tutorialActive){
  if(currentFloor===1&&next===0){finishCoreTutorial();return;}
@@ -275,7 +275,7 @@ for(let k=1;k<path.length;k++){const dest=path[k],tx=dest%N,ty=Math.floor(dest/N
 // 階段は発見済みでも、到着するたびに次の階への移動を確認する。
 if(state.types[dest]==='stairs'){
  const goNext=await gameMessage('🌀 ワープゲート','ちか'+(currentFloor+1)+'かいに すすむ？','すすむ！','やめる');
- if(goNext){if(currentFloor<17)moveFloor(currentFloor+1);else msg.textContent='🌀 ちか18かいは まだ じゅんびちゅうだよ。';}
+ if(goNext){if(currentFloor<30)moveFloor(currentFloor+1);else msg.textContent='🌀 ちか31かいは まだ じゅんびちゅうだよ。';}
  else{msg.textContent='🐰 この かいを もうすこし たんけんしよう！';}
  break;
 }
