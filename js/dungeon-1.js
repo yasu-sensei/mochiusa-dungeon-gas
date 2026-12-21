@@ -117,7 +117,7 @@ function chanceReward(){// モンスター勝利時：50%でアイテムを1個�
  return reward(chooseReward([['pick',20],['heal',30],['dice',25],['shield',25]]));
 }
 // v1.7.2: 階が深くなるほど強敵が少しずつ増える。既存の10マス配置は維持。
-const CHITEI_MONSTER_NAMES=['アリへい','ガンリュウム','ガイコツ騎士','マガンメン','ツボッチ','アイスコーピオン','ロウソック','ギアロイド','ゴウエンマ','ファラオマミー','カサカブリ','ドリモグ','ホンバット','ライジュウガ'];
+const CHITEI_MONSTER_NAMES=['アリへい','ガンリュウム','ガイコツ騎士','マガンメン','ツボッチ','アイスコーピオン','ロウソック','ギアロイド','ゴウエンマ','ファラオマミー','カサカブリ','ドリモグ','ホンバット','ライジュウガ','シズクジラ','コガネズミ','ハサミック','ショウリュウオウ'];
 // v1.7.3: 各階のモンスターマス10個を5/3/1/1に固定。既存のマス配置は変更しない。
 let chiteiEncounterMonster=0;
 function chiteiMonsterForCell(i){
@@ -132,7 +132,9 @@ function chiteiMonsterForCell(i){
  const position=monsterCells.indexOf(i);
  if(position<0)return 0;
  if(tutorialActive)return 0;
- const pools=currentFloor>=15
+ const pools=currentFloor>=20
+  ? [[0,4,6,10,14,15],[1,5,7,11,12,16],[2,3,8,9,13,17]]
+  : currentFloor>=15
   ? [[0,4,6,10],[1,5,7,11,12],[2,3,8,9,13]]
   : [[0,4,6],[1,5,7],[2,3,8,9]];
  const pool=pools[position<5?0:position<8?1:2];
@@ -174,7 +176,7 @@ async function battle(isMimic,testOnly=false){
     const battleData=document.getElementById('integratedBattleData').textContent.trim();
     const battlePickReward=currentFloor===0?3:1+Math.floor(Math.random()*3);
     const pool=[['heal',30],['dice',25],['shield',25]];
-    const battleDrops=currentFloor===0?[]:isMimic?['heal','dice','shield']:([2,3,8,9,13].includes(chiteiEncounterMonster))?[chooseReward(pool),chooseReward(pool)]:Math.random()<0.5?[chooseReward(pool)]:[];
+    const battleDrops=currentFloor===0?[]:isMimic?['heal','dice','shield']:([2,3,8,9,13,17].includes(chiteiEncounterMonster))?[chooseReward(pool),chooseReward(pool)]:Math.random()<0.5?[chooseReward(pool)]:[];
     let completed=false,settled=false,resultWin=false;
     function settle(win){
       if(settled)return;settled=true;resultWin=win;
