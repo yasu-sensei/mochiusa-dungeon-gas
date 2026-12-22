@@ -30,7 +30,7 @@ function create(floor=currentFloor){
   let seed=20261117+floor*7919;function rnd(){if(!tutorialActive)return Math.random();seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
   let at=0;
-  for(const [type,count] of [['item',13],['monster',12],['wood',3],['emptywood',1],['mimic',1],['silver',2],['gold',1],['stairs',1],['special',1]])
+  for(const [type,count] of [['item',13],['monster',16],['wood',3],['emptywood',1],['mimic',1],['silver',2],['gold',1],['stairs',1],['special',1]])
     for(let j=0;j<count;j++)types[pool[at++]]=type;
   return {x:5,y:5,pick:15,open:[start],types,found:[],steps:0,rewardLayout:2,wallet:{ticket:0,items:{heal:0,dice:0,shield:0}}};
 }
@@ -137,7 +137,7 @@ function chiteiMonsterForCell(i){
   : currentFloor>=15
   ? [[0,4,6,10],[1,5,7,11,12],[2,3,8,9,13]]
   : [[0,4,6],[1,5,7],[2,3,8,9]];
- const pool=pools[position<(monsterCells.length>=12?6:5)?0:position<(monsterCells.length>=12?10:8)?1:2];
+ const pool=pools[position<(monsterCells.length>=16?8:monsterCells.length>=12?6:5)?0:position<(monsterCells.length>=16?13:monsterCells.length>=12?10:8)?1:2];
  return pool[Math.floor(Math.random()*pool.length)];
 }
 async function monsterEncounter(i,fromChest=false){
