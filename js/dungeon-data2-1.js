@@ -13,7 +13,9 @@ const enemyMax=window.__tutorialBattle?4:parent.parent.__teacherMode?2:25;let hp
 const positions={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 function showDie(n,id='die'){const el=$(id);const p=el.children;el.classList.toggle('one-face',n===1);for(let i=0;i<9;i++)p[i].style.visibility=positions[n]?.includes(i)?'visible':'hidden'}
 showDie(1);showDie(1,'die2');
-let tutorialDiceUsed=false;function tutorialNeedsDice(){return window.__tutorialBattle&&!tutorialDiceUsed&&!armed456&&dice456>0}function tutorialGlow(el,on){if(!el)return;el.style.outline=on?'4px solid #fff18a':'';el.style.boxShadow=on?'0 0 20px #ffd54f':'';}function ui(){ $('php').textContent=hp+' / 25';$('ehp').textContent=ehp+' / '+enemyMax;for(const [id,v] of [['pbar',hp],['ebar',ehp]]){$(id).style.width=v/(id==='ebar'?enemyMax:25)*100+'%';$(id).classList.toggle('low',v<=5)}$('roll').disabled=busy||ended||turn==='enemy'||(turn==='hero'&&tutorialNeedsDice());$('roll').textContent=turn==='start'?'🎯 ルーレットを まわす':'🎲 サイコロ';$('item').disabled=busy||ended||turn!=='hero';$('phase').textContent=ended?'けっちゃく！':turn==='start'?'せんこう こうこう':turn==='hero'?battleHeroName+'の ばん':'モンスターの ばん';if(window.__tutorialBattle){const need=turn==='hero'&&tutorialNeedsDice()&&!busy&&!ended;const ready=turn==='hero'&&armed456&&!busy&&!ended;tutorialGlow($('item'),need);tutorialGlow($('roll'),ready);if(need)message('さっき ひろった 456ダイスを つかってみよう！');if(ready)message('サイコロを ふってみよう！');}}
+let tutorialDiceUsed=false;function tutorialNeedsDice(){return window.__tutorialBattle&&!tutorialDiceUsed&&!armed456&&dice456>0}function tutorialGlow(el,on){if(!el)return;el.style.outline=on?'4px solid #fff18a':'';el.style.boxShadow=on?'0 0 20px #ffd54f':'';}function ui(){ $('php').textContent=hp+' / 25';$('ehp').textContent=ehp+' / '+enemyMax;for(const [id,v] of [['pbar',hp],['ebar',ehp]]){$(id).style.width=v/(id==='ebar'?enemyMax:25)*100+'%';$(id).classList.toggle('low',v<=5)}$('roll').disabled=busy||ended||turn==='enemy'||(turn==='hero'&&tutorialNeedsDice());$('roll').textContent=turn==='start'?'🎯 ルーレットを まわす':quizPenalty&&turn==='hero'?'🎲 123ダイス':'🎲 サイコロ';$('item').disabled=busy||ended||turn!=='hero';$('phase').textContent=ended?'けっちゃく！':turn==='start'?'せんこう こうこう':turn==='hero'?battleHeroName+'の ばん':'モンスターの ばん';if(window.__tutorialBattle){const need=turn==='hero'&&tutorialNeedsDice()&&!busy&&!ended;const ready=turn==='hero'&&armed456&&!busy&&!ended;tutorialGlow($('item'),need);tutorialGlow($('roll'),ready);if(need)message('さっき ひろった 456ダイスを つかってみよう！');if(ready)message('サイコロを ふってみよう！');}}
+let quizPenalty=false,quizUsed=new Set();
+function heroQuiz(){if(window.__tutorialBattle)return;const all=window.__battleQuestions||[];if(!all.length)return;let pool=all.filter(q=>!quizUsed.has(q.word));if(!pool.length){quizUsed.clear();pool=all;}const q=pool[Math.floor(Math.random()*pool.length)];quizUsed.add(q.word);busy=true;quizPenalty=false;ui();const options=[...q.options];for(let i=options.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]];}modal('⚔️ かん字チャレンジ！','<strong style="font-size:clamp(28px,5vw,48px)">'+q.word+'</strong><br>なんと よむかな？',options.map(a=>[a,()=>{quizPenalty=a!==q.reading;if(quizPenalty){armed456=false;$("dicePair").classList.remove("item456-gold");}modal(quizPenalty?'ざんねん！':'せいかい！',quizPenalty?'せいかいは「'+q.reading+'」<br>この ばんは 123ダイス！':'1〜6の ダイスで こうげき！',[['すすむ',()=>{busy=false;message(quizPenalty?'123ダイスで こうげき！':'サイコロか アイテムを えらぼう！');ui()}]])}]));}
 function message(t){$('status').textContent=t}
 function modal(title,body,buttons){$('modal').innerHTML='<h2>'+title+'</h2><p>'+body+'</p>';for(const [label,fn,disabled] of buttons){const b=document.createElement('button');b.textContent=label;b.disabled=!!disabled;b.onclick=()=>{close();fn()};$('modal').append(b)}$('overlay').classList.add('show')}
 function close(){$('overlay').classList.remove('show')}
@@ -39,7 +41,7 @@ async function activateItem(kind){
   if(kind==='heal'&&potion>0&&hp<25){
    potion--;window.parent.postMessage({type:'chitei-item-used',item:'heal'},'*');const amount=3+Math.floor(Math.random()*5);const gained=Math.min(amount,25-hp);
    await itemFx('heal','🧪','',1550);hp+=gained;ui();await itemFx('heal','💗','+'+gained,1450);
-  }else if(kind==='dice'&&dice456>0&&!armed456){
+  }else if(kind==='dice'&&dice456>0&&!armed456&&!quizPenalty){
    armed456=true;
    const pair=$('dicePair'),d1=$('die'),d2=$('die2');
    pair.classList.add('item456-transform');
@@ -59,28 +61,28 @@ function monsterDie(){const r=Math.random();return r<.05?6:Math.floor(r/.19)+1}
 // 乱数は演出開始前に確定。見せかけの出目は結果に影響しない。
 function audioTone(f,d=.09,vol=.045){try{const C=window.AudioContext||window.webkitAudioContext;if(!window._battleAudio)window._battleAudio=new C();const ctx=window._battleAudio;ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(vol,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+d);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d)}catch(e){}}
 function diceFlash(){const f=document.createElement('div');f.className='dice-screen-flash';document.body.append(f);setTimeout(()=>f.remove(),480)}
-async function rollVisual(id,ms,limited=false){const el=$(id),start=performance.now();el.classList.add('rolling','dice-magic');while(performance.now()-start<ms){showDie(limited?4+Math.floor(Math.random()*3):rand(6),id);audioTone(180+Math.random()*90,.025,.012);const p=(performance.now()-start)/ms;await sleep(55+Math.round(p*p*180))}el.classList.remove('rolling','dice-magic')}
+async function rollVisual(id,ms,limited=false){const el=$(id),start=performance.now();el.classList.add('rolling','dice-magic');while(performance.now()-start<ms){showDie(limited==='weak'?rand(3):limited?4+Math.floor(Math.random()*3):rand(6),id);audioTone(180+Math.random()*90,.025,.012);const p=(performance.now()-start)/ms;await sleep(55+Math.round(p*p*180))}el.classList.remove('rolling','dice-magic')}
 async function animateDice(isHero,targetHP){
  const d1=$('die'),d2=$('die2'),arena=document.querySelector('.arena');
- const boosted=isHero&&armed456;
- const results=isHero?(boosted?[4+Math.floor(Math.random()*3),4+Math.floor(Math.random()*3)]:[rand(6),rand(6)]):[monsterDie(),monsterDie()];
+ const weak=isHero&&quizPenalty;const boosted=isHero&&armed456&&!weak;
+ const results=isHero?(boosted?[4+Math.floor(Math.random()*3),4+Math.floor(Math.random()*3)]:[rand(weak?3:6),rand(weak?3:6)]):[monsterDie(),monsterDie()];
  if(boosted){tutorialDiceUsed=true;armed456=false;dice456--;window.parent.postMessage({type:'chitei-item-used',item:'dice'},'*');updateItemIndicators();}
  const tense=targetHP<=12||hp<=8||ehp<=8;
  arena.classList.toggle('dice-tense',tense);
  for(const d of [d1,d2])d.classList.remove('dice-high','dice-finisher','dice-land','dice-first-glow','dice-zorome','fate-spin','fate-blank','fate-reveal');
  let firstDone=false;
- const spin1=(async()=>{await rollVisual('die',tense?1300:950,boosted);showDie(results[0],'die');d1.classList.add('dice-land');audioTone(115,.16,.11);firstDone=true})();
+ const spin1=(async()=>{await rollVisual('die',tense?1300:950,weak?'weak':boosted);showDie(results[0],'die');d1.classList.add('dice-land');audioTone(115,.16,.11);firstDone=true})();
  const spin2=(async()=>{
-   while(!firstDone){showDie(boosted?4+Math.floor(Math.random()*3):rand(6),'die2');await sleep(72)}
+   while(!firstDone){showDie(boosted?4+Math.floor(Math.random()*3):rand(weak?3:6),'die2');await sleep(72)}
    // 1個目が止まった後、2個目の出目でHPを0にできる場合のみ特別演出。
-   const possible=results[0]+6>=targetHP;
+   const possible=results[0]+(weak?3:6)>=targetHP;
    if(possible){
      arena.classList.add('fate-rainbow');d2.classList.add('fate-spin');
      audioTone(392,.19,.04);await sleep(140);
      audioTone(523,.2,.04);await sleep(160);
      audioTone(659,.23,.04);
    }
-   await rollVisual('die2',possible?1600:tense?1100:750,boosted);
+   await rollVisual('die2',possible?1600:tense?1100:750,weak?'weak':boosted);
    d2.classList.remove('fate-spin');
    if(possible){
      // 目を隠して音を止める「静寂」。確定した結果は変更しない。
@@ -120,9 +122,9 @@ async function spinRoulette(){
  await sleep(3450);
  return green;
 }
-async function rollClick(){if(busy||ended||turn==='enemy'||(turn==='hero'&&tutorialNeedsDice()))return;busy=true;ui();if(turn==='start'){message('ルーレットで せんこうを きめよう！');const green=await spinRoulette();$('rollText').textContent=green?'🟢 みどり！':'🔴 あか！';turn=green?'hero':'enemy';message(green?'🟢 '+battleHeroName+'が せんこう！':'🔴 モンスターが せんこう！');await sleep(1050);showRoulette(false);busy=false;ui();if(turn==='enemy'){await sleep(600);enemyTurn()}return}
+async function rollClick(){if(busy||ended||turn==='enemy'||(turn==='hero'&&tutorialNeedsDice()))return;busy=true;ui();if(turn==='start'){message('ルーレットで せんこうを きめよう！');const green=await spinRoulette();$('rollText').textContent=green?'🟢 みどり！':'🔴 あか！';turn=green?'hero':'enemy';message(green?'🟢 '+battleHeroName+'が せんこう！':'🔴 モンスターが せんこう！');await sleep(1050);showRoulette(false);busy=false;ui();if(turn==='enemy'){await sleep(600);enemyTurn()}else heroQuiz();return}
 message(battleHeroName+'が サイコロを ふる！');const n=await animateDice(true,ehp);$('rollText').textContent=n+' ダメージ！';if(ehp<=n){await lethalAttack(true,n,n);return}jolt('heroBox','strike');await sleep(260);ehp=Math.max(0,ehp-n);jolt('enemyBox','enemyhurt');pop('left',n);message('モンスターに '+n+' ダメージ！');ui();await sleep(900);turn='enemy';busy=false;ui();await sleep(500);enemyTurn()}
-async function enemyTurn(){if(ended||turn!=='enemy'||busy)return;busy=true;ui();message('モンスターが サイコロを ふる！');await sleep(380);const n=await animateDice(false,hp);$('rollText').textContent=n+' ダメージ！';const blocked=shieldReady?2+Math.floor(Math.random()*4):0;shieldReady=false;const damage=Math.max(0,n-blocked);if(blocked){await itemFx('shatter','🛡️','−'+blocked,1200)}updateItemIndicators();if(hp<=damage){await lethalAttack(false,n,damage);return}jolt('enemyBox','enemystrike');await sleep(260);hp=Math.max(0,hp-damage);jolt('heroBox','herohurt');pop('right',damage);message(battleHeroName+'に '+damage+' ダメージ！');ui();await sleep(1000);turn='hero';busy=false;message(battleHeroName+'の ばん！ サイコロか アイテムを えらぼう');ui()}
+async function enemyTurn(){if(ended||turn!=='enemy'||busy)return;busy=true;ui();message('モンスターが サイコロを ふる！');await sleep(380);const n=await animateDice(false,hp);$('rollText').textContent=n+' ダメージ！';const blocked=shieldReady?2+Math.floor(Math.random()*4):0;shieldReady=false;const damage=Math.max(0,n-blocked);if(blocked){await itemFx('shatter','🛡️','−'+blocked,1200)}updateItemIndicators();if(hp<=damage){await lethalAttack(false,n,damage);return}jolt('enemyBox','enemystrike');await sleep(260);hp=Math.max(0,hp-damage);jolt('heroBox','herohurt');pop('right',damage);message(battleHeroName+'に '+damage+' ダメージ！');ui();await sleep(1000);turn='hero';busy=false;message(battleHeroName+'の ばん！ サイコロか アイテムを えらぼう');ui();heroQuiz()}
 async function finalParticles(){
  const target=$('enemyBox').querySelector('.character');const r=target.getBoundingClientRect();
  const dx=parseFloat(target.style.getPropertyValue('--flight-x'))||0,dy=parseFloat(target.style.getPropertyValue('--flight-ground'))||0;const cx=r.left+r.width*.45+dx,cy=r.top+r.height*.53+dy;
@@ -191,15 +193,15 @@ async function lethalAttack(win,n,damage){
  await sleep(550);
  ended=true;turn='done';busy=false;ui();
  message(win?'🎉 '+battleHeroName+'の かち！':'💦 モンスターの かち…');
- modal(win?'🎉 しょうり！':'💦 まけちゃった…',(win?'モンスターを たおした！':'また ちょうせん しよう！')+(window.__battleTestOnly===false?'<strong style="display:block;font-size:clamp(24px,4vw,42px);margin:16px 0;color:'+(win?'#f5cf65':'#ff9999')+'">⛏️ '+(win?'＋'+window.__battlePickReward:'−'+window.__battlePickLoss)+'ほん</strong>'+(win?'つるはしを ゲット！':'つるはしが へったよ'):'')+battleDropMessage(win),[['たんけんに もどる',()=>window.parent.postMessage({type:'mochiusa-battle-result-v1',win:win},'*')]])
+ modal(win?'🎉 しょうり！':'💦 まけちゃった…',(win?'モンスターを たおした！':'また ちょうせん しよう！')+(window.__battleTestOnly===false&&(!win||window.__battlePickReward>0)?'<strong style="display:block;font-size:clamp(24px,4vw,42px);margin:16px 0;color:'+(win?'#f5cf65':'#ff9999')+'">⛏️ '+(win?'＋'+window.__battlePickReward:'−'+window.__battlePickLoss)+'ほん</strong>'+(win?'つるはしを ゲット！':'つるはしが へったよ'):'')+battleDropMessage(win),[['たんけんに もどる',()=>window.parent.postMessage({type:'mochiusa-battle-result-v1',win:win},'*')]])
 }
 
-function reset(){$('enemyBox').classList.remove('defeated','vanished','final-launched','final-gone','final-charging','final-striking');$('heroBox').classList.remove('defeated','vanished','final-launched','final-gone','final-charging','final-striking');document.querySelectorAll('.character').forEach(el=>{el.style.removeProperty('--flight-x');el.style.removeProperty('--flight-up');el.style.removeProperty('--flight-ground');el.style.removeProperty('--flight-rot')});document.querySelectorAll('.defeat-particles,.defeat-flash,.ko-dust,.ko-slow-label').forEach(x=>x.remove());document.querySelector('.arena').classList.remove('ko-sepia','ko-hitfreeze','ko-impact');hp=25;ehp=enemyMax;turn='start';busy=false;ended=false;potion=0;dice456=0;armed456=false;brokenShield=0;shieldReady=false;updateItemIndicators();$('dicePair').classList.remove('item456-gold','item456-transform');round++;rouletteAngle=0;const wheel=$('rouletteWheel');wheel.style.transition='none';wheel.style.transform='rotate(0deg)';showRoulette(true);[$('die'),$('die2')].forEach(d=>d.classList.remove('dice-high','dice-finisher','dice-land','dice-pause','dice-slow','dice-magic','dice-first-glow','dice-zorome','fate-spin','fate-blank','fate-reveal'));document.querySelector('.arena').classList.remove('dice-tense','fate-rainbow','fate-impact');showDie(1);showDie(1,'die2');$('rollText').textContent='？';message('ルーレットで せんこうを きめよう！');ui();close()}
+function reset(){$('enemyBox').classList.remove('defeated','vanished','final-launched','final-gone','final-charging','final-striking');$('heroBox').classList.remove('defeated','vanished','final-launched','final-gone','final-charging','final-striking');document.querySelectorAll('.character').forEach(el=>{el.style.removeProperty('--flight-x');el.style.removeProperty('--flight-up');el.style.removeProperty('--flight-ground');el.style.removeProperty('--flight-rot')});document.querySelectorAll('.defeat-particles,.defeat-flash,.ko-dust,.ko-slow-label').forEach(x=>x.remove());document.querySelector('.arena').classList.remove('ko-sepia','ko-hitfreeze','ko-impact');quizPenalty=false;quizUsed.clear();hp=25;ehp=enemyMax;turn='start';busy=false;ended=false;potion=0;dice456=0;armed456=false;brokenShield=0;shieldReady=false;updateItemIndicators();$('dicePair').classList.remove('item456-gold','item456-transform');round++;rouletteAngle=0;const wheel=$('rouletteWheel');wheel.style.transition='none';wheel.style.transform='rotate(0deg)';showRoulette(true);[$('die'),$('die2')].forEach(d=>d.classList.remove('dice-high','dice-finisher','dice-land','dice-pause','dice-slow','dice-magic','dice-first-glow','dice-zorome','fate-spin','fate-blank','fate-reveal'));document.querySelector('.arena').classList.remove('dice-tense','fate-rainbow','fate-impact');showDie(1);showDie(1,'die2');$('rollText').textContent='？';message('ルーレットで せんこうを きめよう！');ui();close()}
 $('roll').onclick=rollClick;$('reset').onclick=reset;
 $('item').onclick=()=>{if(busy||turn!=='hero'||ended)return;
  modal('🎒 アイテム','つかう アイテムを えらぼう。つかった アイテムは なくなるよ。',[
  ['💗 かいふくやく（HP 3〜7 かいふく） のこり'+potion,()=>activateItem('heal'),potion===0||hp===25],
- ['🎲 456ダイス（つぎの2こが 4・5・6） のこり'+dice456+(armed456?'【セットずみ】':''),()=>activateItem('dice'),dice456===0||armed456],
+ ['🎲 456ダイス（つぎの2こが 4・5・6） のこり'+dice456+(armed456?'【セットずみ】':''),()=>activateItem('dice'),dice456===0||armed456||quizPenalty],
  ['🛡️ ボロボロのたて（つぎのダメージを 2〜5 へらす） のこり'+brokenShield+(shieldReady?'【そうびずみ】':''),()=>activateItem('shield'),brokenShield===0||shieldReady],
  ['もどる',()=>{}]
  ]);if(tutorialNeedsDice()){const buttons=$('modal').querySelectorAll('button');tutorialGlow(buttons[1],true);}};ui();
