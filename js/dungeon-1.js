@@ -22,7 +22,7 @@ function readFloor(f){try{return JSON.parse(localStorage.getItem(floorKey(f)))}c
 function validFloor(s){return s&&Array.isArray(s.open)&&Array.isArray(s.found)&&Array.isArray(s.types)&&s.types.length===TOTAL}
 
 const viewport=document.getElementById('viewport');const board=document.getElementById('board'),actor=document.getElementById('actor'),sprite=document.getElementById('sprite'),shadow=document.getElementById('shadow');
-const msg=document.getElementById('msg');const eventOverlay=document.getElementById('eventOverlay'),eventText=document.getElementById('eventText'),eventHint=document.getElementById('eventHint');let eventDone=null;const ITEM_NAMES=['つるはし','つるはし','つるはし','つるはし','つるはし','つるはし','つるはし','かいふくやく','かいふくやく','かいふくやく','456ダイス','456ダイス','ぼろぼろの たて'];function itemName(i){if(currentFloor===0)return '456ダイス';const all=state.types.map((t,j)=>t==='item'?j:-1).filter(j=>j>=0).sort((a,b)=>a-b);return ITEM_NAMES[all.indexOf(i)]||'アイテム'}function showEvent(label,needsTap){eventText.textContent=label;eventHint.textContent=needsTap?'タップして すすむ':'';eventOverlay.hidden=false;return new Promise(resolve=>{let done=false;let timer=null;const finish=()=>{if(done)return;done=true;clearTimeout(timer);eventOverlay.hidden=true;eventOverlay.onclick=null;resolve()};eventOverlay.onclick=finish;if(!needsTap)timer=setTimeout(finish,1900)})}function updateInfo(){const foundItems=state.found.filter(i=>state.types[i]==='item').map(itemName);const counts={};for(const name of foundItems)counts[name]=(counts[name]||0)+1;const extra=state.wallet?.items||{};const lines=[['⛏️ つるはし',Math.max(0,state.pick||0)],['🧪 かいふくやく',Math.max(0,(counts['かいふくやく']||0)+(extra.heal||0)-(state.wallet?.itemsSpent?.heal||0))],['🎲 456ダイス',Math.max(0,(counts['456ダイス']||0)+(extra.dice||0)-(state.wallet?.itemsSpent?.dice||0))],['🛡️ ぼろぼろの たて',Math.max(0,(counts['ぼろぼろの たて']||0)+(extra.shield||0)-(state.wallet?.itemsSpent?.shield||0))]];document.getElementById('inventory').innerHTML=lines.map(([name,n])=>'<div class="inventoryLine"><span>'+name+'</span><strong>'+n+'</strong></div>').join('');const h=state.history||[];document.getElementById('history').innerHTML=h.length?h.slice(-5).reverse().map(t=>'<div class="historyLine">'+t+'</div>').join(''):'まだ はっけんは ないよ'}let x=5,y=5,dir=0,moving=false,activeTarget=-1;
+const msg=document.getElementById('msg');const eventOverlay=document.getElementById('eventOverlay'),eventText=document.getElementById('eventText'),eventHint=document.getElementById('eventHint');let eventDone=null;const ITEM_NAMES=['つるはし','つるはし','つるはし','つるはし','つるはし','つるはし','つるはし','かいふくやく','かいふくやく','かいふくやく','456ダイス','456ダイス','ぼろぼろの たて'];const ITEM_NAMES_V2=['つるはし','つるはし','つるはし','かいふくやく','かいふくやく','かいふくやく','かいふくやく','456ダイス','456ダイス','456ダイス','456ダイス','ぼろぼろの たて','ぼろぼろの たて'];function itemName(i){if(currentFloor===0)return '456ダイス';const all=state.types.map((t,j)=>t==='item'?j:-1).filter(j=>j>=0).sort((a,b)=>a-b);return (state.rewardLayout===2?ITEM_NAMES_V2:ITEM_NAMES)[all.indexOf(i)]||'アイテム'}function showEvent(label,needsTap){eventText.textContent=label;eventHint.textContent=needsTap?'タップして すすむ':'';eventOverlay.hidden=false;return new Promise(resolve=>{let done=false;let timer=null;const finish=()=>{if(done)return;done=true;clearTimeout(timer);eventOverlay.hidden=true;eventOverlay.onclick=null;resolve()};eventOverlay.onclick=finish;if(!needsTap)timer=setTimeout(finish,1900)})}function updateInfo(){const foundItems=state.found.filter(i=>state.types[i]==='item').map(itemName);const counts={};for(const name of foundItems)counts[name]=(counts[name]||0)+1;const extra=state.wallet?.items||{};const lines=[['⛏️ つるはし',Math.max(0,state.pick||0)],['🧪 かいふくやく',Math.max(0,(counts['かいふくやく']||0)+(extra.heal||0)-(state.wallet?.itemsSpent?.heal||0))],['🎲 456ダイス',Math.max(0,(counts['456ダイス']||0)+(extra.dice||0)-(state.wallet?.itemsSpent?.dice||0))],['🛡️ ぼろぼろの たて',Math.max(0,(counts['ぼろぼろの たて']||0)+(extra.shield||0)-(state.wallet?.itemsSpent?.shield||0))]];document.getElementById('inventory').innerHTML=lines.map(([name,n])=>'<div class="inventoryLine"><span>'+name+'</span><strong>'+n+'</strong></div>').join('');const h=state.history||[];document.getElementById('history').innerHTML=h.length?h.slice(-5).reverse().map(t=>'<div class="historyLine">'+t+'</div>').join(''):'まだ はっけんは ないよ'}let x=5,y=5,dir=0,moving=false,activeTarget=-1;
 function create(floor=currentFloor){
  if(floor===0){const types=Array(TOTAL).fill('empty');types[57]='item';types[47]='monster';types[37]='special';types[36]='stairs';return {x:5,y:5,pick:1,open:[55],types,found:[],steps:0,wallet:{ticket:0,items:{heal:0,dice:0,shield:0}}};}
   const types=Array(TOTAL).fill('empty'),start=55;
@@ -30,9 +30,9 @@ function create(floor=currentFloor){
   let seed=20261117+floor*7919;function rnd(){if(!tutorialActive)return Math.random();seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
   let at=0;
-  for(const [type,count] of [['item',13],['monster',10],['wood',3],['emptywood',1],['mimic',1],['silver',2],['gold',1],['stairs',1],['special',1]])
+  for(const [type,count] of [['item',13],['monster',12],['wood',3],['emptywood',1],['mimic',1],['silver',2],['gold',1],['stairs',1],['special',1]])
     for(let j=0;j<count;j++)types[pool[at++]]=type;
-  return {x:5,y:5,pick:15,open:[start],types,found:[],steps:0,wallet:{ticket:0,items:{heal:0,dice:0,shield:0}}};
+  return {x:5,y:5,pick:15,open:[start],types,found:[],steps:0,rewardLayout:2,wallet:{ticket:0,items:{heal:0,dice:0,shield:0}}};
 }
 let state=tutorialActive&&currentFloor===1?create(1):readFloor(currentFloor);if(!validFloor(state))state=create(currentFloor);
 if(!tutorialActive&&currentFloor===1&&localStorage.getItem('mochiusa_tutorial_bonus_pending')==='1'){state.pick=15;localStorage.setItem(floorKey(1),JSON.stringify(state));localStorage.removeItem('mochiusa_tutorial_bonus_pending');}
@@ -109,7 +109,7 @@ function reward(type,amount=1){
  }
  addHistory(text);return text;
 }
-const REWARD_POOL=[['heal',25],['dice',25],['shield',25],['pick',25]];
+const REWARD_POOL=[['heal',30],['dice',30],['shield',30],['pick',10]];
 function chooseReward(pool=REWARD_POOL){const total=pool.reduce((n,r)=>n+r[1],0);let roll=Math.random()*total;for(const [name,weight] of pool){roll-=weight;if(roll<0)return name}return pool[pool.length-1][0]}
 function rewardPreview(type){return ({heal:'🧪 かいふくやく 1こ',dice:'🎲 456ダイス 1こ',shield:'🛡️ ぼろぼろの たて 1こ',pick:'⛏️ つるはし 1ほん'})[type]||''}
 function chanceReward(){// モンスター勝利時：50%でアイテムを1個ドロップ
@@ -137,7 +137,7 @@ function chiteiMonsterForCell(i){
   : currentFloor>=15
   ? [[0,4,6,10],[1,5,7,11,12],[2,3,8,9,13]]
   : [[0,4,6],[1,5,7],[2,3,8,9]];
- const pool=pools[position<5?0:position<8?1:2];
+ const pool=pools[position<(monsterCells.length>=12?6:5)?0:position<(monsterCells.length>=12?10:8)?1:2];
  return pool[Math.floor(Math.random()*pool.length)];
 }
 async function monsterEncounter(i,fromChest=false){
@@ -174,9 +174,9 @@ async function battle(isMimic,testOnly=false){
     const layer=document.getElementById('integratedBattle');
     const frame=document.getElementById('integratedBattleFrame');
     const battleData=document.getElementById('integratedBattleData').textContent.trim();
-    const battlePickReward=currentFloor===0?3:1+Math.floor(Math.random()*3);
+    const battlePickReward=currentFloor===0?3:Math.random()<0.5?1:0;
     const pool=[['heal',30],['dice',25],['shield',25]];
-    const battleDrops=currentFloor===0?[]:isMimic?['heal','dice','shield']:([2,3,8,9,13,17].includes(chiteiEncounterMonster))?[chooseReward(pool),chooseReward(pool)]:Math.random()<0.5?[chooseReward(pool)]:[];
+    const battleDrops=currentFloor===0?[]:isMimic?['heal','dice','shield',chooseReward(pool)]:([2,3,8,9,13,17].includes(chiteiEncounterMonster))?[chooseReward(pool),chooseReward(pool),chooseReward(pool)]:[chooseReward(pool)];
     let completed=false,settled=false,resultWin=false;
     function settle(win){
       if(settled)return;settled=true;resultWin=win;
@@ -184,9 +184,9 @@ async function battle(isMimic,testOnly=false){
       if(testOnly){msg.textContent=win?'🧪 ミミックとの テストバトルに かった！':'🧪 テストバトルが おわったよ（きろくは そのまま）'}
       else if(win){
         const count=battlePickReward;
-        reward('pick',count);
+        if(count)reward('pick',count);
         for(const item of battleDrops)reward(item);
-        msg.textContent='🎉 しょうり！ つるはしを '+count+'ほん ゲット！';
+        msg.textContent=count?'🎉 しょうり！ つるはしを '+count+'ほん ゲット！':'🎉 しょうり！ アイテムを ゲット！';
       }
       else{
         const lost=Math.min(2,Math.max(0,Number(state.pick)||0));
@@ -221,7 +221,7 @@ async function battle(isMimic,testOnly=false){
     window.addEventListener('message',finish);
     layer.hidden=false;
     const monsterIndex=isMimic?3:Math.max(0,Math.min(CHITEI_MONSTER_NAMES.length-1,Number(chiteiEncounterMonster)||0));
-    frame.srcdoc=new TextDecoder().decode(Uint8Array.from(atob(battleData),c=>c.charCodeAt(0))).replace('__MONSTER_INDEX__',String(monsterIndex)).replace('<script src="js/dungeon-data2-1.js">','<script>window.__tutorialBattle='+String(currentFloor===0)+';<\/script><script src="js/dungeon-data2-1.js">').replace('<script src="js/dungeon-data2-2.js">','<script>window.__tutorialBattle='+String(currentFloor===0)+';window.__MONSTER_INDEX__='+monsterIndex+';window.__battlePickReward='+battlePickReward+';window.__battlePickLoss='+Math.min(2,Math.max(0,Number(state.pick)||0))+';window.__battleTestOnly='+Boolean(testOnly)+';window.__battleDrops='+JSON.stringify(battleDrops)+';<\/script><script src="js/dungeon-data2-2.js">');
+    frame.srcdoc=new TextDecoder().decode(Uint8Array.from(atob(battleData),c=>c.charCodeAt(0))).replace('__MONSTER_INDEX__',String(monsterIndex)).replace('<script src="js/dungeon-data2-1.js">','<script>window.__tutorialBattle='+String(currentFloor===0)+';window.__battleQuestions='+JSON.stringify(currentFloor===0?[]:window.chiteiBattleQuestions(currentFloor))+';<\/script><script src="js/dungeon-data2-1.js">').replace('<script src="js/dungeon-data2-2.js">','<script>window.__tutorialBattle='+String(currentFloor===0)+';window.__MONSTER_INDEX__='+monsterIndex+';window.__battlePickReward='+battlePickReward+';window.__battlePickLoss='+Math.min(2,Math.max(0,Number(state.pick)||0))+';window.__battleTestOnly='+Boolean(testOnly)+';window.__battleDrops='+JSON.stringify(battleDrops)+';<\/script><script src="js/dungeon-data2-2.js">');
   });
 }
 async function openChest(type,i,testOnly=false){
